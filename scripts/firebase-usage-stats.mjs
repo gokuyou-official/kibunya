@@ -34,6 +34,19 @@ async function listAll(token, col) {
   return docs;
 }
 
+// 友達は friends/{uid}/friendsList/{friendId} のサブコレクションに入るため、
+// 上の listAll('friends') では数えられない（親ドキュメントが無い）。全ユーザー分をまとめて数える。
+async function listGroup(token, collectionId) {
+  const res = await fetch(`${BASE}:runQuery`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId, allDescendants: true }], select: { fields: [] } } }),
+  });
+  if (!res.ok) throw new Error(`${collectionId} ${res.status}`);
+  const rows = await res.json();
+  return rows.filter((r) => r.document).map((r) => r.document);
+}
+
 const DAY = 86400000;
 const now = Date.now();
 const ageDays = (d) => (now - Date.parse(d.createTime)) / DAY;
@@ -59,6 +72,12 @@ async function main() {
       }
     } catch (e) { out.push(`${col}: 取得失敗 ${e.message}`); }
   }
+  try {
+    const fl = await listGroup(token, 'friendsList');
+    const owners = new Set(fl.map((d) => d.name.split('/friends/')[1]?.split('/')[0]).filter(Boolean));
+    out.push(`友達のつながり（friendsList）: 累計 ${fl.length}件（${owners.size}人が友達あり）/ 直近7日 ${within(fl, 7)}件 / 直近30日 ${within(fl, 30)}件` +
+      (fl.length ? ` / 最新 ${fl.map((d) => d.createTime).sort().at(-1).slice(0, 10)}` : ''));
+  } catch (e) { out.push(`友達のつながり: 取得失敗 ${e.message}`); }
   for (const line of out) { console.log(line); console.log(`::notice::${line}`); }
 }
 main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
