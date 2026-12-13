@@ -11,7 +11,7 @@ const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databas
 async function getToken() {
   const now = Math.floor(Date.now() / 1000);
   const assertion = jwt.sign(
-    { iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore',
+    { iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform',
       aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 },
     sa.private_key, { algorithm: 'RS256' });
   const res = await fetch('https://oauth2.googleapis.com/token', {
@@ -80,6 +80,27 @@ async function main() {
   lines.push('■ 友達がいない人（登録日時 JST）');
   for (const id of Object.keys(name).filter((id) => !has.has(id)).sort((x, y) => joined[x].localeCompare(joined[y]))) {
     lines.push(`- ${name[id]}　${joined[id]}`);
+  }
+  // ログイン方法・メールのドメイン・最終ログイン・気分の送信数（アカウントの見分け用）
+  lines.push('');
+  lines.push('■ アカウントの見分け（名前／登録／最終ログイン／ログイン方法／メールのドメイン／気分の送信数）');
+  let auth = {};
+  try {
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchGet?maxResults=500`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) throw new Error(`auth ${r.status}`);
+    for (const u of (await r.json()).users ?? []) auth[u.localId] = u;
+  } catch (e) { lines.push(`（ログイン情報の取得失敗: ${e.message}）`); }
+  const moods = await listAll(token, 'moods');
+  const mc = {};
+  for (const m of moods) { const f = m.fields || {}; const uid = f.userId?.stringValue || f.uid?.stringValue || f.ownerId?.stringValue; if (uid) mc[uid] = (mc[uid] || 0) + 1; }
+  const ms = (v) => v ? jst(new Date(Number(v)).toISOString()) : '-';
+  for (const id of Object.keys(name).sort((x, y) => joined[x].localeCompare(joined[y]))) {
+    const a = auth[id] || {};
+    const prov = (a.providerUserInfo || []).map((p) => p.providerId).join('+') || (a.email ? 'password' : '-');
+    const em = a.email || '';
+    const dom = em ? em.split('@')[1] : '-';
+    const head = em ? em[0] + '…' : '';
+    lines.push(`- ${name[id]}｜登録 ${joined[id]}｜最終ログイン ${ms(a.lastLoginAt)}｜${prov}｜${head}@${dom}｜気分 ${mc[id] || 0}件`);
   }
   process.stdout.write(lines.join('\n') + '\n');
 }
