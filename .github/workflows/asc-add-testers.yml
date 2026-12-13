@@ -1,7 +1,7 @@
 name: ASC Add Internal Testers
 
 # App Store Connect の内部 Beta Group "キブンヤ テスト" に、
-# 除外メール (デフォルト sk19880328@gmail.com) 以外のチームメンバー全員を追加。
+# 除外メール（入力欄で指定・カンマ区切り）以外のチームメンバー全員を追加。
 #
 # 必須 secrets:
 #   - ASC_ISSUER_ID
@@ -33,7 +33,7 @@ on:
       exclude_emails:
         description: '除外するメール (カンマ区切り)'
         required: true
-        default: 'sk19880328@gmail.com'
+        default: ''
         type: string
 
 jobs:

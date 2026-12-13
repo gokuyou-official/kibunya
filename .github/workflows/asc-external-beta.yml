@@ -66,11 +66,12 @@ jobs:
           BUILD_NUMBER: ${{ inputs.build_number }}
           GROUP_NAME: ${{ inputs.group_name }}
           PUBLIC_LINK_LIMIT: ${{ inputs.public_link_limit }}
-          # 審査用連絡先。氏名と電話は App Store 審査を通っている実績値、
+          # 審査用連絡先。氏名と電話は公開リポジトリに書かず、リポジトリの Secrets から読む
+          # （ASC_CONTACT_FIRST_NAME / ASC_CONTACT_LAST_NAME / ASC_CONTACT_PHONE）。未設定なら開始前に止まる。
           # メールは運営用アドレスに揃える。
-          CONTACT_FIRST_NAME: 'sou'
-          CONTACT_LAST_NAME: 'kane'
-          CONTACT_PHONE: '+8109082247504'
+          CONTACT_FIRST_NAME: ${{ secrets.ASC_CONTACT_FIRST_NAME }}
+          CONTACT_LAST_NAME: ${{ secrets.ASC_CONTACT_LAST_NAME }}
+          CONTACT_PHONE: ${{ secrets.ASC_CONTACT_PHONE }}
           CONTACT_EMAIL: 'gokuyou.official@gmail.com'
           FEEDBACK_EMAIL: 'gokuyou.official@gmail.com'
           DRY_RUN: ${{ inputs.dry_run }}

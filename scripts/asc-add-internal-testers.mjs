@@ -10,7 +10,7 @@
 // 任意 env:
 //   GROUP_ID         グループ ID を直接指定 (最優先、名前マッチの揺れを完全回避)
 //   GROUP_NAME       (default: "キブンヤ テスト") GROUP_ID 未指定時のみ使用
-//   EXCLUDE_EMAILS   (default: "sk19880328@gmail.com"  カンマ区切り)
+//   EXCLUDE_EMAILS   (カンマ区切り・既定なし)
 //   DRY_RUN          (default: "true")
 //
 // 流れ:
@@ -32,7 +32,7 @@ const GROUP_NAME = process.env.GROUP_NAME ?? 'キブンヤ テスト';
 const GROUP_ID = (process.env.GROUP_ID ?? '').trim();
 const DRY_RUN = (process.env.DRY_RUN ?? 'true').toLowerCase() !== 'false';
 const EXCLUDE_EMAILS = new Set(
-  (process.env.EXCLUDE_EMAILS ?? 'sk19880328@gmail.com')
+  (process.env.EXCLUDE_EMAILS ?? '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
