@@ -1,0 +1,28 @@
+name: Firebase Friends List (owner only, encrypted output)
+
+# 誰と誰が友達かを、運営者だけが読めるように暗号化して出力する（読み取り専用）。
+# 公開ログには暗号文しか残らない。復号の鍵はリポジトリには置かない。
+on: workflow_dispatch
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: List (encrypted)
+        env:
+          FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+        run: |
+          set -o pipefail
+          node scripts/firebase-friends-list.mjs > plain.txt
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in plain.txt -out data.bin -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey scripts/ops_pub.pem -pkeyopt rsa_padding_mode:oaep -in k.txt -out k.bin
+          echo "KEY $(base64 -w0 k.bin)"
+          echo "DATA $(base64 -w0 data.bin)"
+          rm -f plain.txt k.txt
